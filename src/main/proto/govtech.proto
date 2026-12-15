@@ -1,0 +1,16 @@
+syntax = "proto3";
+package govtech;
+option java_package = "br.govtech.rpc";
+option java_multiple_files = true;
+service GovTech {
+  rpc Login(LoginRequest) returns (TokenReply);
+  rpc Consult(DocumentRequest) returns (DocumentReply);
+  rpc Issue(DocumentRequest) returns (DocumentReply);
+  rpc Audit(AuditRequest) returns (AuditReply);
+}
+message LoginRequest { string username = 1; string password = 2; }
+message TokenReply { string token = 1; }
+message DocumentRequest { string agency = 1; string owner = 2; string id = 3; }
+message DocumentReply { string id = 1; string agency = 2; string owner = 3; string description = 4; }
+message AuditRequest {}
+message AuditReply { repeated string entries = 1; }

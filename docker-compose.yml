@@ -1,0 +1,65 @@
+services:
+  certs:
+    image: alpine:3.21
+    entrypoint: ["/bin/sh", "/scripts/certs.sh"]
+    volumes:
+      - ./scripts/certs.sh:/scripts/certs.sh:ro
+      - server_certs:/server
+      - client_certs:/client
+    networks: [setup]
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: govtech
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?configure .env}
+      DB_PASSWORD: ${DB_PASSWORD:?configure .env}
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./db/02-password.sh:/docker-entrypoint-initdb.d/02-password.sh:ro
+      - ./db/verify.sql:/verify.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d govtech"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [backend]
+  server:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/govtech
+      DB_PASSWORD: ${DB_PASSWORD:?configure .env}
+      JWT_SECRET: ${JWT_SECRET:?configure .env}
+      PASS_CIDADAO: ${PASS_CIDADAO:?configure .env}
+      PASS_SERVIDOR: ${PASS_SERVIDOR:?configure .env}
+      PASS_ADMIN: ${PASS_ADMIN:?configure .env}
+      PASS_AUDITOR: ${PASS_AUDITOR:?configure .env}
+    volumes:
+      - server_certs:/certs:ro
+    depends_on:
+      certs: {condition: service_completed_successfully}
+      db: {condition: service_healthy}
+    networks: [backend, frontend]
+  client:
+    build: .
+    profiles: [demo]
+    command: ["br.govtech.Client"]
+    environment:
+      PASS_CIDADAO: ${PASS_CIDADAO:?configure .env}
+      PASS_SERVIDOR: ${PASS_SERVIDOR:?configure .env}
+      PASS_ADMIN: ${PASS_ADMIN:?configure .env}
+      PASS_AUDITOR: ${PASS_AUDITOR:?configure .env}
+    volumes:
+      - client_certs:/certs:ro
+    depends_on:
+      server: {condition: service_started}
+    networks: [frontend]
+networks:
+  backend: {internal: true}
+  frontend: {internal: true}
+  setup: {}
+volumes:
+  data: {}
+  server_certs: {}
+  client_certs: {}
