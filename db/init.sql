@@ -19,4 +19,5 @@ GRANT CONNECT ON DATABASE govtech TO govapp;
 GRANT SELECT,INSERT ON document TO govapp;
 GRANT SELECT ON audit_event TO govapp;
 GRANT INSERT(actor,operation,origin,outcome) ON audit_event TO govapp;
+
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
