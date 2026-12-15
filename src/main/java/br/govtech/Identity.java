@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
+
 record Identity(String user, String role, String agency) {
     static final Context.Key<Identity> CURRENT = Context.key("identity");
     static final Map<String, Identity> USERS = Map.of(
@@ -18,12 +19,14 @@ record Identity(String user, String role, String agency) {
         if (key == null || key.length() < 32) throw new IllegalStateException("JWT_SECRET must have 32 characters");
         return Algorithm.HMAC256(key);
     }
+
     static Identity login(String name, String password) {
         Identity id = USERS.get(name);
         String expected = System.getenv("PASS_" + name.toUpperCase(java.util.Locale.ROOT));
         if (id == null || expected == null || !MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), password.getBytes(StandardCharsets.UTF_8))) return null;
         return id;
     }
+    
     String token() {
         return JWT.create().withIssuer("govtech-sa3").withAudience("govtech-rpc").withSubject(user)
             .withClaim("role", role).withClaim("agency", agency).withIssuedAt(Instant.now())
