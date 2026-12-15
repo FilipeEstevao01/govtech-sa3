@@ -15,6 +15,7 @@ public final class Client {
         try { r.run(); throw new AssertionError("Expected "+code); }
         catch(StatusRuntimeException e) { if(e.getStatus().getCode()!=code) throw e; System.out.println("PASS: "+code); }
     }
+    
     public static void main(String[] args) throws Exception {
         var channel=NettyChannelBuilder.forAddress("server",8443).sslContext(GrpcSslContexts.forClient().trustManager(new File("/certs/ca.crt")).build()).build();
         try {
